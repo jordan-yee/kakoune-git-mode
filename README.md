@@ -100,8 +100,8 @@ following to your kakrc, then run the `:plug-install` command:
 plug 'jordan-yee/kakoune-git-mode' config %{
     # Set structured commit message options here
     # set-option global git_mode_use_structured_quick_commit true
-    # set-option git_mode_commit_prefixes 'feat::fix::docs::refactor::build::test::style::BREAKING CHANGE::'
-    # set-option git_mode_branch_label_regex 'SCRUM-[0-9]+'
+    # set-option global git_mode_commit_prefixes 'feat::fix::docs::refactor::build::test::style::BREAKING CHANGE::'
+    # set-option global git_mode_branch_label_regex 'SCRUM-[0-9]+'
 
     # Declare git mode with default set of mappings
     declare-git-mode
