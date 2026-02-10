@@ -90,7 +90,39 @@ provide-module git-mode %{
 
     define-command -hidden -docstring "commit with message from prompt" \
     git-mode-commit-message-from-prompt %{
-        echo %sh{ git commit -m "$kak_text" }
+        # An improvement over the previous behavior, where we were just
+        #  echo'ing the raw output of the command (which wouldn't include stderr output)
+        # evaluate-commands %sh{
+        #     if git commit -m "$kak_text" > /dev/null; then
+        #         printf "echo -markup %s\n" "{Information}Commit succeeded"
+        #     else
+        #         printf "fail %s\n" "Commit failed"
+        #     fi
+        # }
+
+        # Output results of git commit command to FIFO buffer
+        # This is meant for viewing the results of git commit hooks, which
+        #  wouldn't be preferred in all cases.
+        evaluate-commands %sh{
+            dir=$(mktemp -d "${TMPDIR:-/tmp}/kak-git-commit.XXXXXXXX") || exit 1
+            fifo="$dir/fifo"
+            mkfifo "$fifo" || exit 1
+
+            # Run commit; capture *all* output into FIFO (stdout+stderr)
+            ( trap - INT QUIT
+              git commit -m "$kak_text" >"$fifo" 2>&1
+              printf '%s\n' "$?" >"$dir/status"
+            ) >/dev/null 2>&1 </dev/null &
+
+            # Open the FIFO buffer immediately so it can stream output
+            printf %s "evaluate-commands -try-client '$kak_opt_docsclient' '
+                edit! -fifo $fifo *git-commit*
+                try %{ ansi-enable } # requires kak-ansi plugin
+                hook -always -once buffer BufCloseFifo .* %{
+                    nop %sh{ rm -rf $dir }
+                }
+            '"
+        }
     }
 
     define-command -hidden -docstring "enable switching to commit buffer on quick commit abort" \
